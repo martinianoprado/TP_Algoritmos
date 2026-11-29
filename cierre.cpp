@@ -1,7 +1,6 @@
 #include <iostream>
 #include <cstdio>
 #include <cstring>
-#include <cerrno>
 
 using namespace std;
 
@@ -33,8 +32,12 @@ bool leerFecha(const char texto[], Fecha& fecha) {
     for (int i = 0; i < 10; i++) {
         if (i != 2 && i != 5 && (texto[i] < '0' || texto[i] > '9')) return false;
     }
-    if (sscanf(texto, "%d-%d-%d", &fecha.dia, &fecha.mes, &fecha.anio) != 3)
-        return false;
+    fecha.dia = (texto[0] - '0') * 10 + (texto[1] - '0');
+    fecha.mes = (texto[3] - '0') * 10 + (texto[4] - '0');
+    fecha.anio = 0;
+    for (int i = 6; i < 10; i++) {
+        fecha.anio = fecha.anio * 10 + (texto[i] - '0');
+    }
     return fecha.anio >= 1 && fecha.anio <= 9998 &&
            fecha.mes >= 1 && fecha.mes <= 12 &&
            fecha.dia >= 1 && fecha.dia <= diasDelMes(fecha.mes, fecha.anio);
@@ -66,7 +69,6 @@ void cerrarDiarios(FILE* archivos[]) {
     }
 }
 
-// Verifica los archivos antes de reemplazar un cierre anterior.
 bool validarDiario(FILE* archivo, const char nombre[]) {
     if (fseek(archivo, 0, SEEK_END) != 0) return false;
     long bytes = ftell(archivo);
@@ -149,12 +151,7 @@ int main() {
         sprintf(nombres[i], "comandas_%02d-%02d-%04d.dat", fecha.dia, fecha.mes, fecha.anio);
         archivos[i] = fopen(nombres[i], "rb");
         if (archivos[i] == NULL) {
-            if (errno != ENOENT) {
-                cout << "Error al abrir " << nombres[i] << endl;
-                cerrarDiarios(archivos);
-                return 1;
-            }
-            cout << "Sin planilla: " << nombres[i] << endl;
+            cout << "No se pudo abrir " << nombres[i] << ". Se omite este dia." << endl;
         } else {
             cantidadArchivos++;
             if (!validarDiario(archivos[i], nombres[i])) {
